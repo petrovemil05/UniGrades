@@ -88,9 +88,10 @@ async function quietNotice() {
 
 function countGrades(html, university) {
   if (university === 'SU') {
+    //return (html.match(/_lblMark">\s*\d+(?:[.,]\d+)?\s*<\/span>/gi) || []).length;
     return (html.match(/_lblMark">(\d[\d.]*)<\/span>/gi) || []).length;
   }
-  return (html.match(/[o\u043E]\u0446\u0435\u043D\u043A[\u0430\u0438]/gi) || []).length;
+  return (html.match(/[o\u043E]\u0446\u0435\u043D\u043A\u0430\s*(?:<[^>]*>\s*)*:/gi) || []).length;
 }
 
 async function runGradeCheck(jobId) {

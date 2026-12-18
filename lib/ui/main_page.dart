@@ -280,7 +280,7 @@ class _MainPageState extends State<MainPage> {
 
   String get _field1Hint    => _university == 'SU' ? 'Потребителско име' : 'Факултетен номер';
   String get _field2Hint    => _university == 'SU' ? 'Парола'            : 'ЕГН';
-  bool   get _field2Obscure => _university == 'SU';
+  bool   get _field2Obscure => true;
   TextInputType get _field1KeyboardType =>
       _university == 'SU' ? TextInputType.text : TextInputType.number;
 

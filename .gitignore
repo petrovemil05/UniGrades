@@ -13,6 +13,7 @@
 migrate_working_dir/
 backend/.env
 backend/node_modules/
+.firebase/
 
 # IntelliJ related
 *.iml

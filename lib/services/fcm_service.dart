@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'grade_monitor_service.dart';
 import 'web_credentials_store.dart';
-import 'web_message_listener_factory/web_message_listener_factory.dart';
 
 @pragma('vm:entry-point')
 Future _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -61,18 +60,6 @@ class FcmService {
         messaging.onTokenRefresh.listen((newToken) async {
           await _saveToken(newToken);
           await _sendRegistration(newToken);
-        });
-
-        setupWebMessageListener((jobId, data) async {
-          debugPrint('Received web background check trigger: $jobId');
-          await handleCheckGradesMessage(RemoteMessage(
-            data: data.map((key, value) => MapEntry(key, value.toString())),
-          ));
-        });
-
-        // Runs only while the page is focused; the service worker covers the rest.
-        FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
-          await handleCheckGradesMessage(message);
         });
 
         return;
@@ -188,6 +175,7 @@ class FcmService {
   }
 
   static Future handleCheckGradesMessage(RemoteMessage message) async {
+    if (kIsWeb) return;
     if (message.data['type'] != 'check_grades') return;
 
     final prefs = await SharedPreferences.getInstance();
@@ -321,5 +309,18 @@ class FcmService {
     } catch (_) {}
 
     await prefs.remove(_prefFcmTokenKey);
+  }
+
+  static Future<void> pingNow() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(_prefFcmTokenKey);
+    if (token == null || token.isEmpty) return;
+    try {
+      await http.post(
+        Uri.parse('$_serverUrl/ping'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'fcmToken': token}),
+      );
+    } catch (_) {}
   }
 }

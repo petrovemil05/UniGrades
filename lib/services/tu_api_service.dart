@@ -24,32 +24,9 @@ class TuApiService {
     "Sec-Fetch-Dest": "document",
   };
 
-  Map<String, String> _sanitizeHeaders(Map<String, String> headers) {
-    if (!kIsWeb) return headers;
-    final clean = Map<String, String>.from(headers);
-    clean.removeWhere((key, value) {
-      final k = key.toLowerCase();
-      return k == 'user-agent' ||
-          k == 'cookie' ||
-          k.startsWith('sec-fetch-') ||
-          k == 'connection' ||
-          k == 'upgrade-insecure-requests' ||
-          k == 'host';
-    });
-    return clean;
-  }
-
   Future<http.Response> _postWebSafe(Uri uri,
       {Map<String, String>? headers, Map<String, String>? body}) async {
-    final reqHeaders = _sanitizeHeaders(headers ?? {});
-    try {
-      final res = await client.post(uri, headers: reqHeaders, body: body);
-      if (res.statusCode == 200) return res;
-    } catch (_) {}
-
-
-    // Direct fallback attempt
-    return await client.post(uri, headers: reqHeaders, body: body);
+    return client.post(uri, headers: headers ?? {}, body: body);
   }
 
   Future<String> getHtmlAsync(String fnum,
@@ -131,10 +108,6 @@ class TuApiService {
       rethrow;
     }
   }
-
-
-
-
 
   List<String> _extractCookiePairs(String header) {
     final result = <String>[];

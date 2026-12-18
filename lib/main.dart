@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:provider/provider.dart';
 import 'services/fcm_service.dart';
 import 'viewmodels/grade_monitor_viewmodel.dart';
@@ -12,7 +11,6 @@ void main() async {
   if (!kIsWeb) {
     try {
       await Firebase.initializeApp();
-      final token = await FirebaseMessaging.instance.getToken();
       await FcmService.init();
     } catch (e) {
       debugPrint('Initialization error: $e');

@@ -25,7 +25,6 @@ import '../services/web_credentials_store.dart';
 import '../viewmodels/grade_monitor_viewmodel.dart';
 import 'package:provider/provider.dart';
 import 'package:unigrades/services/web_notification_factory/web_notification_factory.dart';
-import 'package:unigrades/services/web_grade_change_detector.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -153,6 +152,7 @@ class _MainPageState extends State<MainPage> {
 
     if (credentialsChanged) {
       await prefs.remove(GradeMonitorService.prefLastCountKey);
+      await prefs.remove(GradeMonitorService.prefLowStreakKey);
     }
 
     await prefs.setString(key1, fnum);
@@ -203,6 +203,7 @@ class _MainPageState extends State<MainPage> {
     await prefs.remove("password");
 
     await prefs.remove(GradeMonitorService.prefLastCountKey);
+    await prefs.remove(GradeMonitorService.prefLowStreakKey);
     await prefs.remove("fcm_wake_counter");
     await prefs.remove("last_actual_check_at");
     await prefs.setBool('is_monitoring', false);
@@ -221,8 +222,6 @@ class _MainPageState extends State<MainPage> {
       _user1Controller.clear();
       _user2Controller.clear();
     });
-
-    if (!mounted) return;
   }
 
   Future<void> _loadGrades({bool pulling = false}) async {
@@ -230,10 +229,6 @@ class _MainPageState extends State<MainPage> {
     try {
       final html   = await _api.getHtmlAsync(_user1Controller.text, _user2Controller.text);
       final result = _parser.parse(html) as List<GradeItem>;
-
-      if (kIsWeb) {
-        await WebGradeChangeDetector.checkForNewGrades(result);
-      }
 
       setState(() {
         _grades        = result;

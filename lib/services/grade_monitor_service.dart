@@ -26,6 +26,7 @@ class GradeMonitorService {
   static const int persistentNotifId = 1001;
   static const int gradeAlertNotifId = 1002;
   static const String prefLastCountKey = 'last_grade_count';
+  static const String prefLowStreakKey = 'low_count_streak';
 
   static const String prefWakeCounterKey = 'fcm_wake_counter';
   static const String prefLastActualCheckAtKey = 'last_actual_check_at';
@@ -134,6 +135,26 @@ class GradeMonitorService {
       String html = await _api.getHtmlAsync(fnum, egn);
       int currentCount = _countGrades(html);
 
+      // A lower count is suspicious: outage page or partial page.
+      if (lastGradeCount > 0 && currentCount < lastGradeCount) {
+        final streak = (prefs.getInt(prefLowStreakKey) ?? 0) + 1;
+        // Zero is never accepted; other drops only after 3 checks in a row.
+        if (currentCount == 0 || streak < 3) {
+          await prefs.setInt(prefLowStreakKey, streak);
+          if (notificationMode == notificationModeAll) {
+            _updateStatus(
+              '⚠️ Подозрителна проверка',
+              '$time | Оценки: $currentCount (беше $lastGradeCount)',
+            );
+          }
+          return {
+            'status': 'error',
+            'info': 'count_dropped:$lastGradeCount->$currentCount',
+          };
+        }
+      }
+      await prefs.setInt(prefLowStreakKey, 0);
+
       if (lastGradeCount == -1) {
         await prefs.setInt(prefLastCountKey, currentCount);
         if (notificationMode == notificationModeAll) {
@@ -218,8 +239,7 @@ class GradeMonitorService {
   }
 
   int _countTuGrades(String html) {
-    final pattern = RegExp(r'oценк[аи]', caseSensitive: false);
-    return pattern.allMatches(html).length;
+    return RegExp(r'\([2-6]\)').allMatches(html).length;
   }
 
   int _countSuGrades(String html) {

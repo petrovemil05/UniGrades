@@ -101,7 +101,11 @@ class GradeMonitorViewModel extends ChangeNotifier {
     }
 
     try {
-      await FcmService.runCheckNow();
+      if (kIsWeb) {
+        await FcmService.pingNow(); // the service worker sets the baseline
+      } else {
+        await FcmService.runCheckNow();
+      }
       await _setStatus(statusTracking);
     } catch (_) {
       await _setStatus(statusError);

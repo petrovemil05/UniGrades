@@ -91,7 +91,7 @@ function countGrades(html, university) {
     //return (html.match(/_lblMark">\s*\d+(?:[.,]\d+)?\s*<\/span>/gi) || []).length;
     return (html.match(/_lblMark">(\d[\d.]*)<\/span>/gi) || []).length;
   }
-  return (html.match(/[o\u043E]\u0446\u0435\u043D\u043A\u0430\s*(?:<[^>]*>\s*)*:/gi) || []).length;
+  return (html.match(/\([2-6]\)/g) || []).length;
 }
 
 async function runGradeCheck(jobId) {
@@ -106,7 +106,7 @@ async function runGradeCheck(jobId) {
   const interval = await num('interval', 30);
   const required = interval <= 30 ? 1 : Math.round(interval / 30);
   const wake = (await num('wake_counter', 0)) + 1;
-  if (wake < required) {
+  if (wake < required && (await num('last_count', -1)) !== -1) {
     await idbSet('wake_counter', String(wake));
     return ack(jobId, token, 'waiting', `remaining_wakes:${required - wake}`);
   }
@@ -132,6 +132,17 @@ async function runGradeCheck(jobId) {
 
     const count = countGrades(html, university);
     const last = await num('last_count', -1);
+
+    // A lower count is suspicious: outage page or partial page.
+    if (last > 0 && count < last) {
+      const streak = (await num('low_streak', 0)) + 1;
+      // Zero is never accepted. Other drops are accepted only after 3 checks in a row.
+      if (count === 0 || streak < 3) {
+        await idbSet('low_streak', String(streak));
+        return ack(jobId, token, 'error', `count_dropped:${last}->${count}`);
+      }
+    }
+    await idbSet('low_streak', '0');
     await idbSet('last_count', String(count));
 
     if (last === -1) {
